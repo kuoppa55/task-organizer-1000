@@ -1,0 +1,170 @@
+@import "tailwindcss";
+
+:root {
+  font-family: 'Segoe UI', system-ui, Avenir, Helvetica, Arial, sans-serif;
+  line-height: 1.5;
+  font-weight: 400;
+
+  color-scheme: light;
+  color: #213547;
+  background-color: #ffffff;
+
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+}
+
+#root {
+  min-height: 100vh;
+}
+
+/* Skeuomorphic Desk Styles */
+.desk-background {
+  background-color: #4a3728;
+  background-image:
+    repeating-linear-gradient(
+      90deg,
+      transparent,
+      transparent 50px,
+      rgba(0,0,0,0.05) 50px,
+      rgba(0,0,0,0.05) 51px
+    ),
+    repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 50px,
+      rgba(0,0,0,0.03) 50px,
+      rgba(0,0,0,0.03) 51px
+    ),
+    linear-gradient(
+      180deg,
+      #5d4a3a 0%,
+      #4a3728 50%,
+      #3d2d1f 100%
+    );
+}
+
+.corkboard-background {
+  background-color: #c4a574;
+  background-image:
+    radial-gradient(ellipse at 20% 30%, rgba(139,90,43,0.3) 0%, transparent 50%),
+    radial-gradient(ellipse at 80% 70%, rgba(139,90,43,0.2) 0%, transparent 50%),
+    radial-gradient(circle at 50% 50%, rgba(255,255,255,0.1) 0%, transparent 30%),
+    url("data:image/svg+xml,%3Csvg viewBox='0 0 100 100' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.15'/%3E%3C/svg%3E");
+}
+
+/* Sticky Note Styles */
+.sticky-note {
+  background: linear-gradient(135deg, #fef08a 0%, #fde047 100%);
+  box-shadow:
+    2px 2px 8px rgba(0,0,0,0.2),
+    inset 0 0 20px rgba(255,255,255,0.3);
+  position: relative;
+}
+
+.sticky-note::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background:
+    repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 23px,
+      rgba(0,0,0,0.03) 23px,
+      rgba(0,0,0,0.03) 24px
+    );
+  pointer-events: none;
+}
+
+/* Pushpin Styles */
+.pushpin {
+  width: 20px;
+  height: 20px;
+  background: radial-gradient(circle at 30% 30%, #ef4444 0%, #b91c1c 100%);
+  border-radius: 50%;
+  box-shadow:
+    1px 2px 3px rgba(0,0,0,0.4),
+    inset -2px -2px 4px rgba(0,0,0,0.2),
+    inset 2px 2px 4px rgba(255,255,255,0.3);
+  position: relative;
+}
+
+.pushpin::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 6px;
+  height: 6px;
+  background: radial-gradient(circle at 30% 30%, #fca5a5 0%, #ef4444 100%);
+  border-radius: 50%;
+}
+
+/* 3D Button Styles */
+.btn-3d {
+  background: linear-gradient(180deg, #f5f5f5 0%, #d4d4d4 100%);
+  border: 1px solid #a3a3a3;
+  box-shadow:
+    0 3px 0 #737373,
+    0 4px 4px rgba(0,0,0,0.2);
+  transition: all 0.1s ease;
+}
+
+.btn-3d:active {
+  box-shadow:
+    0 1px 0 #737373,
+    0 2px 2px rgba(0,0,0,0.2);
+  transform: translateY(2px);
+}
+
+/* Paper Panel Styles */
+.paper-panel {
+  background: linear-gradient(180deg, #fefce8 0%, #fef9c3 100%);
+  border: 1px solid #d4a373;
+  box-shadow:
+    2px 2px 8px rgba(0,0,0,0.15),
+    inset 0 0 30px rgba(255,255,255,0.5);
+}
+
+/* Note Color Variants */
+.note-yellow { background: linear-gradient(135deg, #fef08a 0%, #fde047 100%); }
+.note-pink { background: linear-gradient(135deg, #fbcfe8 0%, #f9a8d4 100%); }
+.note-blue { background: linear-gradient(135deg, #bfdbfe 0%, #93c5fd 100%); }
+.note-green { background: linear-gradient(135deg, #bbf7d0 0%, #86efac 100%); }
+.note-orange { background: linear-gradient(135deg, #fed7aa 0%, #fdba74 100%); }
+.note-purple { background: linear-gradient(135deg, #ddd6fe 0%, #c4b5fd 100%); }
+
+/* Custom Scrollbar Styles */
+.scrollbar-thin {
+  scrollbar-width: thin;
+  scrollbar-color: #d97706 #fef3c7;
+}
+
+.scrollbar-thin::-webkit-scrollbar {
+  width: 8px;
+}
+
+.scrollbar-thin::-webkit-scrollbar-track {
+  background: #fef3c7;
+  border-radius: 4px;
+}
+
+.scrollbar-thin::-webkit-scrollbar-thumb {
+  background: #d97706;
+  border-radius: 4px;
+}
+
+.scrollbar-thin::-webkit-scrollbar-thumb:hover {
+  background: #b45309;
+}
