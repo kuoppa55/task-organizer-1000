@@ -6,6 +6,8 @@ import {
     refreshCalendar,
 } from '../logic/calendarSync';
 
+const TOKEN_EXPIRY_BUFFER_MS = 60 * 1000; // 1 minute buffer
+
 /**
  * Hook to manage Google Calendar synchronization.
  *
@@ -19,21 +21,31 @@ export function useCalendarSync() {
     const {
         isGoogleConnected,
         accessToken,
+        tokenExpiresAt,
         keywordMappings,
         currentCalendarEvent,
         setCurrentCalendarEvent,
         setGoogleConnection,
     } = useNoteStore();
 
+    /**
+     * Check if the current token is valid (not expired).
+     */
+    const isTokenValid = useCallback(() => {
+        if (!accessToken) return false;
+        if (!tokenExpiresAt) return true; // No expiry info, assume valid
+        return Date.now() < tokenExpiresAt - TOKEN_EXPIRY_BUFFER_MS;
+    }, [accessToken, tokenExpiresAt]);
+
     // Handle auth errors by disconnecting
     const handleAuthError = useCallback(() => {
         console.warn('Google token expired, disconnecting...');
-        setGoogleConnection(false, null);
+        setGoogleConnection(false, null, null);
     }, [setGoogleConnection]);
 
-    // Start/stop polling based on connection status
+    // Start/stop polling based on connection status and token validity
     useEffect(() => {
-        if (isGoogleConnected && accessToken) {
+        if (isGoogleConnected && accessToken && isTokenValid()) {
             const cleanup = startCalendarPolling(
                 accessToken,
                 keywordMappings,
@@ -44,18 +56,32 @@ export function useCalendarSync() {
             return cleanup;
         } else {
             stopCalendarPolling();
-            setCurrentCalendarEvent(null);
+            if (!isTokenValid() && isGoogleConnected) {
+                // Token expired while connected, let auth button handle refresh
+                console.log('Token expired, waiting for refresh...');
+            } else if (!isGoogleConnected) {
+                setCurrentCalendarEvent(null);
+            }
         }
     }, [
         isGoogleConnected,
         accessToken,
+        tokenExpiresAt,
         keywordMappings,
         setCurrentCalendarEvent,
         handleAuthError,
+        isTokenValid,
     ]);
 
     const refresh = useCallback(async () => {
         if (!accessToken) return null;
+
+        // Check token validity before making API call
+        if (!isTokenValid()) {
+            console.warn('Token expired, skipping calendar refresh');
+            handleAuthError();
+            return null;
+        }
 
         try {
             const event = await refreshCalendar(accessToken, keywordMappings);
@@ -69,7 +95,7 @@ export function useCalendarSync() {
             }
             return null;
         }
-    }, [accessToken, keywordMappings, setCurrentCalendarEvent, handleAuthError]);
+    }, [accessToken, keywordMappings, setCurrentCalendarEvent, handleAuthError, isTokenValid]);
 
     return {
         currentEvent: currentCalendarEvent,

@@ -1,5 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
-import { GoogleOAuthProvider } from '@react-oauth/google';
+import { useState, useEffect, useRef, useMemo } from 'react';
 import { NoteGrid } from './NoteGrid';
 import { NoteEditor } from './NoteEditor';
 import { AllTasksModal } from './AllTasksModal';
@@ -8,9 +7,8 @@ import { SettingsModal } from '../settings/SettingsModal';
 import { useNotes } from '../../hooks/useNotes';
 import { useDealer } from '../../hooks/useDealer';
 import { useCalendarSync } from '../../hooks/useCalendarSync';
+import { useNoteStore } from '../../store/noteStore';
 import type { StickyNote } from '../../types';
-
-const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID || '';
 
 /**
  * Main desk component with corkboard background.
@@ -42,6 +40,15 @@ export function Desk() {
     } = useDealer();
 
     const { currentEvent, refresh, isConnected } = useCalendarSync();
+    const currentSession = useNoteStore((state) => state.currentSession);
+
+    // Get session notes based on currentSession.dealtNotes
+    const sessionNotes = useMemo(() => {
+        if (!currentSession?.dealtNotes) return [];
+        return notes.filter((n) =>
+            currentSession.dealtNotes.includes(n.id) && n.status !== 'completed'
+        );
+    }, [notes, currentSession?.dealtNotes]);
 
     // Track the last event ID to detect changes
     const lastEventIdRef = useRef<string | null>(null);
@@ -90,12 +97,8 @@ export function Desk() {
         }
     };
 
-    // Get in-progress notes (dealt for current session)
-    const sessionNotes = notes.filter((n) => n.status === 'in_progress');
-
     return (
-        <GoogleOAuthProvider clientId={GOOGLE_CLIENT_ID}>
-            <div className="min-h-screen corkboard-background">
+        <div className="min-h-screen corkboard-background">
                 {/* Header */}
                 <header className="sticky top-0 z-20 bg-gradient-to-b from-amber-900/90 to-amber-900/70 backdrop-blur-sm border-b border-amber-800/50 px-6 py-4">
                     <div className="max-w-7xl mx-auto flex items-center justify-between">
@@ -183,7 +186,7 @@ export function Desk() {
                             </div>
                         </aside>
 
-                        {/* Note grid - shows session tasks */}
+                        {/* Note grid - shows session tasks or all pending tasks */}
                         <section className="lg:col-span-3">
                             <div className="paper-panel rounded-lg min-h-[500px]">
                                 {isSessionActive ? (
@@ -197,27 +200,26 @@ export function Desk() {
                                         emptyMessage="All tasks completed! Great work!"
                                     />
                                 ) : (
-                                    <div className="flex flex-col items-center justify-center h-[500px] text-center px-6">
-                                        <svg className="w-16 h-16 text-amber-300 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                                        </svg>
-                                        <h2 className="text-xl font-semibold text-amber-800 mb-2">
-                                            No Active Session
-                                        </h2>
-                                        <p className="text-amber-600 max-w-md">
-                                            {currentEvent
-                                                ? 'Click "Deal Tasks" to get your tasks for this time block.'
-                                                : 'Waiting for a calendar event to start. Tasks will be dealt automatically based on your calendar.'}
-                                        </p>
-                                        {!isConnected && (
-                                            <button
-                                                onClick={() => setIsSettingsOpen(true)}
-                                                className="mt-4 text-amber-700 underline hover:text-amber-900"
-                                            >
-                                                Connect Google Calendar
-                                            </button>
-                                        )}
-                                    </div>
+                                    <>
+                                        <div className="px-6 pt-4 pb-2 border-b border-amber-200">
+                                            <h2 className="text-lg font-semibold text-amber-800">
+                                                All Pending Tasks
+                                            </h2>
+                                            <p className="text-sm text-amber-600">
+                                                {currentEvent
+                                                    ? 'Click "Deal Tasks" to focus on tasks for this time block.'
+                                                    : 'Start a session to focus on specific tasks.'}
+                                            </p>
+                                        </div>
+                                        <NoteGrid
+                                            notes={pendingNotes}
+                                            onComplete={completeNote}
+                                            onDefer={deferNote}
+                                            onEdit={handleEditNote}
+                                            onDelete={deleteNote}
+                                            emptyMessage="No pending tasks. Create your first sticky note!"
+                                        />
+                                    </>
                                 )}
                             </div>
                         </section>
@@ -263,6 +265,5 @@ export function Desk() {
                     onClose={() => setIsSettingsOpen(false)}
                 />
             </div>
-        </GoogleOAuthProvider>
     );
 }

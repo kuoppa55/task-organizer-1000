@@ -57,7 +57,6 @@ export function StickyNote({
     }, [note.id]);
 
     const isCompleted = note.status === 'completed';
-    const isInProgress = note.status === 'in_progress';
 
     return (
         <div
@@ -78,9 +77,6 @@ export function StickyNote({
             <div className="absolute -top-2 left-1/2 -translate-x-1/2 pushpin" />
 
             {/* Status indicator */}
-            {isInProgress && (
-                <div className="absolute top-2 right-2 w-3 h-3 bg-green-500 rounded-full animate-pulse" />
-            )}
             {isCompleted && (
                 <div className="absolute top-2 right-2 text-green-600">
                     <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">

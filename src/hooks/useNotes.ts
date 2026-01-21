@@ -25,11 +25,6 @@ export function useNotes() {
         [notes]
     );
 
-    const inProgressNotes = useMemo(
-        () => notes.filter((n) => n.status === 'in_progress'),
-        [notes]
-    );
-
     const completedNotes = useMemo(
         () => notes.filter((n) => n.status === 'completed'),
         [notes]
@@ -84,7 +79,6 @@ export function useNotes() {
     return {
         notes,
         pendingNotes,
-        inProgressNotes,
         completedNotes,
         deferredNotes,
         notesByTheme,

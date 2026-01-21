@@ -1,27 +1,164 @@
-import { useGoogleLogin } from '@react-oauth/google';
+import { useEffect, useRef, useCallback } from 'react';
 import { Button } from '../common/Button';
 import { useNoteStore } from '../../store/noteStore';
+
+const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID || '';
+const CALENDAR_SCOPE = 'https://www.googleapis.com/auth/calendar.readonly';
+const REFRESH_MARGIN_MS = 5 * 60 * 1000; // Refresh 5 minutes before expiration
 
 /**
  * Button for connecting/disconnecting Google Calendar.
  *
- * Handles OAuth flow and displays connection status.
+ * Uses Google Identity Services (GIS) for OAuth with automatic token refresh.
  */
 export function GoogleAuthButton() {
-    const { isGoogleConnected, setGoogleConnection } = useNoteStore();
+    const {
+        isGoogleConnected,
+        accessToken,
+        tokenExpiresAt,
+        setGoogleConnection,
+    } = useNoteStore();
 
-    const login = useGoogleLogin({
-        onSuccess: (tokenResponse) => {
-            setGoogleConnection(true, tokenResponse.access_token);
-        },
-        onError: (error) => {
-            console.error('Google login failed:', error);
-        },
-        scope: 'https://www.googleapis.com/auth/calendar.readonly',
-    });
+    const tokenClientRef = useRef<TokenClient | null>(null);
+    const refreshTimerRef = useRef<number | null>(null);
 
+    /**
+     * Handle successful token response from GIS.
+     */
+    const handleTokenResponse = useCallback(
+        (response: TokenResponse) => {
+            if (response.error) {
+                console.error('Token error:', response.error, response.error_description);
+                setGoogleConnection(false, null, null);
+                return;
+            }
+
+            const expiresAt = Date.now() + response.expires_in * 1000;
+            console.log(
+                'Token received, expires at:',
+                new Date(expiresAt).toLocaleTimeString()
+            );
+            setGoogleConnection(true, response.access_token, expiresAt);
+        },
+        [setGoogleConnection]
+    );
+
+    /**
+     * Initialize the GIS token client.
+     */
+    const initializeTokenClient = useCallback(() => {
+        if (!window.google?.accounts?.oauth2) {
+            console.warn('Google Identity Services not loaded yet');
+            return null;
+        }
+
+        return window.google.accounts.oauth2.initTokenClient({
+            client_id: GOOGLE_CLIENT_ID,
+            scope: CALENDAR_SCOPE,
+            callback: handleTokenResponse,
+            error_callback: (error: GISError) => {
+                console.error('GIS error:', error);
+                // Only disconnect if it's a fatal error, not a user cancel
+                if (error.type !== 'popup_closed') {
+                    setGoogleConnection(false, null, null);
+                }
+            },
+        });
+    }, [handleTokenResponse, setGoogleConnection]);
+
+    /**
+     * Request a new access token (silent refresh or with prompt).
+     */
+    const requestToken = useCallback(
+        (silent: boolean = false) => {
+            if (!tokenClientRef.current) {
+                tokenClientRef.current = initializeTokenClient();
+            }
+
+            if (!tokenClientRef.current) {
+                console.error('Failed to initialize token client');
+                return;
+            }
+
+            // Use empty prompt string for silent refresh
+            tokenClientRef.current.requestAccessToken({
+                prompt: silent ? '' : 'consent',
+            });
+        },
+        [initializeTokenClient]
+    );
+
+    /**
+     * Schedule a token refresh before expiration.
+     */
+    const scheduleRefresh = useCallback(() => {
+        // Clear any existing timer
+        if (refreshTimerRef.current) {
+            window.clearTimeout(refreshTimerRef.current);
+            refreshTimerRef.current = null;
+        }
+
+        if (!tokenExpiresAt) return;
+
+        const timeUntilRefresh = tokenExpiresAt - Date.now() - REFRESH_MARGIN_MS;
+
+        if (timeUntilRefresh <= 0) {
+            // Token is expired or about to expire, refresh now
+            console.log('Token expired or expiring soon, refreshing...');
+            requestToken(true);
+            return;
+        }
+
+        console.log(
+            `Scheduling token refresh in ${Math.round(timeUntilRefresh / 1000 / 60)} minutes`
+        );
+
+        refreshTimerRef.current = window.setTimeout(() => {
+            console.log('Executing scheduled token refresh');
+            requestToken(true);
+        }, timeUntilRefresh);
+    }, [tokenExpiresAt, requestToken]);
+
+    /**
+     * Set up token refresh scheduling when connected.
+     */
+    useEffect(() => {
+        if (isGoogleConnected && accessToken && tokenExpiresAt) {
+            scheduleRefresh();
+        }
+
+        return () => {
+            if (refreshTimerRef.current) {
+                window.clearTimeout(refreshTimerRef.current);
+            }
+        };
+    }, [isGoogleConnected, accessToken, tokenExpiresAt, scheduleRefresh]);
+
+    /**
+     * Handle login button click.
+     */
+    const handleLogin = () => {
+        requestToken(false);
+    };
+
+    /**
+     * Handle disconnect button click.
+     */
     const handleDisconnect = () => {
-        setGoogleConnection(false, null);
+        // Clear refresh timer
+        if (refreshTimerRef.current) {
+            window.clearTimeout(refreshTimerRef.current);
+            refreshTimerRef.current = null;
+        }
+
+        // Revoke the token if we have one
+        if (accessToken && window.google?.accounts?.oauth2) {
+            window.google.accounts.oauth2.revoke(accessToken, () => {
+                console.log('Token revoked');
+            });
+        }
+
+        setGoogleConnection(false, null, null);
     };
 
     if (isGoogleConnected) {
@@ -47,7 +184,7 @@ export function GoogleAuthButton() {
 
     return (
         <button
-            onClick={() => login()}
+            onClick={handleLogin}
             className="
                 w-full flex items-center justify-center gap-3 px-4 py-3
                 bg-white border border-gray-300 rounded-lg

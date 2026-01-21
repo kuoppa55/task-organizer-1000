@@ -14,7 +14,7 @@ export interface StickyNote {
     sessionHistory: SessionEntry[];
 }
 
-export type NoteStatus = 'pending' | 'in_progress' | 'completed' | 'deferred';
+export type NoteStatus = 'pending' | 'completed' | 'deferred';
 
 export type Priority = 1 | 2 | 3 | 4 | 5;
 
@@ -76,6 +76,7 @@ export interface NoteStore {
     currentCalendarEvent: CalendarEvent | null;
     isGoogleConnected: boolean;
     accessToken: string | null;
+    tokenExpiresAt: number | null;
 
     // Note actions
     addNote: (note: Omit<StickyNote, 'id' | 'createdAt' | 'updatedAt' | 'sessionHistory' | 'completedAt'>) => void;
@@ -103,5 +104,5 @@ export interface NoteStore {
 
     // Calendar actions
     setCurrentCalendarEvent: (event: CalendarEvent | null) => void;
-    setGoogleConnection: (connected: boolean, token: string | null) => void;
+    setGoogleConnection: (connected: boolean, token: string | null, expiresAt?: number | null) => void;
 }

@@ -106,7 +106,7 @@ export function dealNotes(notes: StickyNote[], config: DealerConfig): StickyNote
     const isAdminTheme = config.theme.toLowerCase() === 'admin';
 
     const eligibleNotes = notes.filter((note) => {
-        // Must be pending, in_progress, or deferred (not completed)
+        // Must be pending or deferred (not completed)
         if (note.status === 'completed') {
             return false;
         }

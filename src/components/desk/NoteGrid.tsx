@@ -40,12 +40,8 @@ export function NoteGrid({
         );
     }
 
-    // Sort notes: in_progress first, then by priority, then by creation date
+    // Sort notes: dealt first, then by priority, then by creation date
     const sortedNotes = [...notes].sort((a, b) => {
-        // In progress notes first
-        if (a.status === 'in_progress' && b.status !== 'in_progress') return -1;
-        if (b.status === 'in_progress' && a.status !== 'in_progress') return 1;
-
         // Completed notes last
         if (a.status === 'completed' && b.status !== 'completed') return 1;
         if (b.status === 'completed' && a.status !== 'completed') return -1;

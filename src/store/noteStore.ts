@@ -25,6 +25,7 @@ export const useNoteStore = create<NoteStore>()(
             currentCalendarEvent: null,
             isGoogleConnected: false,
             accessToken: null,
+            tokenExpiresAt: null,
 
             addNote: (noteData) => {
                 const now = new Date().toISOString();
@@ -176,35 +177,22 @@ export const useNoteStore = create<NoteStore>()(
                     isActive: true,
                 };
 
-                set((state) => ({
-                    currentSession: session,
-                    notes: state.notes.map((note) =>
-                        dealtNoteIds.includes(note.id)
-                            ? { ...note, status: 'in_progress' as const }
-                            : note
-                    ),
-                }));
+                set({ currentSession: session });
             },
 
             endSession: () => {
-                set((state) => ({
-                    currentSession: null,
-                    notes: state.notes.map((note) =>
-                        note.status === 'in_progress'
-                            ? { ...note, status: 'pending' as const }
-                            : note
-                    ),
-                }));
+                set({ currentSession: null });
             },
 
             setCurrentCalendarEvent: (event) => {
                 set({ currentCalendarEvent: event });
             },
 
-            setGoogleConnection: (connected, token) => {
+            setGoogleConnection: (connected, token, expiresAt) => {
                 set({
                     isGoogleConnected: connected,
                     accessToken: token,
+                    tokenExpiresAt: expiresAt ?? null,
                 });
             },
         }),
@@ -217,7 +205,26 @@ export const useNoteStore = create<NoteStore>()(
                 keywordMappings: state.keywordMappings,
                 isGoogleConnected: state.isGoogleConnected,
                 accessToken: state.accessToken,
+                tokenExpiresAt: state.tokenExpiresAt,
             }),
+            migrate: (persistedState: unknown, _version: number) => {
+                const state = persistedState as Record<string, unknown>;
+                // Migration: convert any existing in_progress notes to pending
+                if (state.notes && Array.isArray(state.notes)) {
+                    state.notes = (state.notes as Array<{ status: string }>).map(
+                        (note) => ({
+                            ...note,
+                            status: note.status === 'in_progress' ? 'pending' : note.status,
+                        })
+                    );
+                }
+                // Migration: add tokenExpiresAt if not present
+                if (state.tokenExpiresAt === undefined) {
+                    state.tokenExpiresAt = null;
+                }
+                return state as unknown as NoteStore;
+            },
+            version: 1,
         }
     )
 );
